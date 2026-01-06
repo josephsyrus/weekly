@@ -78,6 +78,14 @@
             border-color: rgba(209, 114, 114, 0.3);
         }
 
+        #exportBtn {
+            right: 130px;
+        }
+
+        #importBtn {
+            right: 180px;
+        }
+
         .stats-text {
             margin-bottom: 30px;
             font-size: 0.9rem;
@@ -204,7 +212,7 @@
         }
 
         .modal p {
-            font-size: 0.9rem;
+            font-size: 0.85rem;
             text-align: center;
             margin: -10px 0 25px 0;
             line-height: 1.5;
@@ -256,12 +264,14 @@
             padding: 15px;
             border-radius: 8px;
             font-family: inherit;
-            font-size: 0.95rem;
+            font-size: 0.85rem; /* Smaller font for data */
             line-height: 1.5;
             resize: vertical;
             min-height: 150px;
             outline: none;
             margin-bottom: 20px;
+            white-space: pre-wrap;
+            word-break: break-all;
         }
 
         textarea:focus {
@@ -355,6 +365,22 @@
 </head>
 <body>
 
+    <button class="floating-btn" id="importBtn" title="Import Notes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+    </button>
+
+    <button class="floating-btn" id="exportBtn" title="Export Notes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+    </button>
+
     <button class="floating-btn" id="clearNotesBtn" title="Clear All Notes">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="3 6 5 6 21 6"></polyline>
@@ -417,16 +443,44 @@
         </div>
     </div>
 
+    <div class="modal-overlay" id="exportModal">
+        <div class="modal" style="max-width: 500px;">
+            <h2>Export Notes</h2>
+            <p>Copy the text below to save your data externally.</p>
+            <textarea id="exportInput" readonly style="height: 200px; font-family: monospace;"></textarea>
+            <div class="modal-buttons">
+                <button class="action-btn close-btn" id="closeExportBtn">Close</button>
+                <button class="action-btn" id="copyExportBtn">Copy to Clipboard</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="importModal">
+        <div class="modal" style="max-width: 500px;">
+            <h2 style="color: var(--note-accent);">Import Notes</h2>
+            <p style="color: var(--danger-color);">Warning: This will overwrite all your existing notes.</p>
+            <textarea id="importInput" placeholder="Paste your exported data here..." style="height: 200px; font-family: monospace;"></textarea>
+            <div class="modal-buttons">
+                <button class="action-btn close-btn" id="cancelImportBtn">Cancel</button>
+                <button class="action-btn" id="doImportBtn">Import</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const grid = document.getElementById('grid');
         const statsText = document.getElementById('statsText');
         
         const settingsBtn = document.getElementById('settingsBtn');
         const clearNotesBtn = document.getElementById('clearNotesBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const importBtn = document.getElementById('importBtn');
         
         const settingsModal = document.getElementById('settingsModal');
         const clearNotesModal = document.getElementById('clearNotesModal');
         const noteModal = document.getElementById('noteModal');
+        const exportModal = document.getElementById('exportModal');
+        const importModal = document.getElementById('importModal');
 
         const saveSettingsBtn = document.getElementById('saveSettingsBtn');
         const startDateInput = document.getElementById('startDate');
@@ -440,6 +494,14 @@
 
         const confirmClearBtn = document.getElementById('confirmClearBtn');
         const cancelClearBtn = document.getElementById('cancelClearBtn');
+
+        const exportInput = document.getElementById('exportInput');
+        const copyExportBtn = document.getElementById('copyExportBtn');
+        const closeExportBtn = document.getElementById('closeExportBtn');
+
+        const importInput = document.getElementById('importInput');
+        const doImportBtn = document.getElementById('doImportBtn');
+        const cancelImportBtn = document.getElementById('cancelImportBtn');
 
         const KEY_START = 'lifecycle_start_date';
         const KEY_END = 'lifecycle_end_date';
@@ -530,7 +592,44 @@
             renderGrid();
         };
 
-        // --- Logic to handle Esc Key ---
+        const openExportModal = () => {
+            const notes = getNotes();
+            exportInput.value = JSON.stringify(notes);
+            toggleModal(exportModal, true);
+        };
+
+        const copyExportData = () => {
+            exportInput.select();
+            document.execCommand('copy');
+            const originalText = copyExportBtn.textContent;
+            copyExportBtn.textContent = "Copied!";
+            setTimeout(() => {
+                copyExportBtn.textContent = originalText;
+            }, 2000);
+        };
+
+        const openImportModal = () => {
+            importInput.value = "";
+            toggleModal(importModal, true);
+        };
+
+        const performImport = () => {
+            const data = importInput.value.trim();
+            if (!data) return;
+            try {
+                const parsed = JSON.parse(data);
+                if (typeof parsed === 'object' && parsed !== null) {
+                    saveNotes(parsed);
+                    toggleModal(importModal, false);
+                    renderGrid();
+                } else {
+                    alert("Invalid data format.");
+                }
+            } catch (e) {
+                alert("Invalid JSON data.");
+            }
+        };
+
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 const activeModals = document.querySelectorAll('.modal-overlay.active');
@@ -650,6 +749,9 @@
         clearNotesBtn.addEventListener('click', () => {
             toggleModal(clearNotesModal, true);
         });
+
+        exportBtn.addEventListener('click', openExportModal);
+        importBtn.addEventListener('click', openImportModal);
         
         saveSettingsBtn.addEventListener('click', () => {
             localStorage.setItem(KEY_START, startDateInput.value);
@@ -665,10 +767,18 @@
         confirmClearBtn.addEventListener('click', clearAllNotes);
         cancelClearBtn.addEventListener('click', () => toggleModal(clearNotesModal, false));
 
+        copyExportBtn.addEventListener('click', copyExportData);
+        closeExportBtn.addEventListener('click', () => toggleModal(exportModal, false));
+
+        doImportBtn.addEventListener('click', performImport);
+        cancelImportBtn.addEventListener('click', () => toggleModal(importModal, false));
+
         window.addEventListener('click', (e) => {
             if (e.target === settingsModal) toggleModal(settingsModal, false);
             if (e.target === noteModal) toggleModal(noteModal, false);
             if (e.target === clearNotesModal) toggleModal(clearNotesModal, false);
+            if (e.target === exportModal) toggleModal(exportModal, false);
+            if (e.target === importModal) toggleModal(importModal, false);
         });
 
         loadSettings();
