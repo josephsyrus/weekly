@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Weekly</title>
+    <title>weekly</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
 
@@ -11,14 +11,15 @@
             --box-size: 18px;
             --box-gap: 6px;
             --bg-color: #111213;
-            --modal-bg: rgba(20, 20, 20, 0.15);
+            --modal-bg: rgba(0, 0, 0, 0.65);
             --filled-color: #746896;
             --note-accent: #a492d1;
             --btn-color: #7a6aa3;
+            --danger-color: #d17272;
             --border-color: #2b2b2b;
             --text-color: #787c82;
             --highlight: #e0e0e0;
-            --input-bg: rgba(0, 0, 0, 0.3);
+            --input-bg: rgba(0, 0, 0, 0.2);
             --input-border: #333;
         }
 
@@ -37,16 +38,15 @@
             overflow-y: auto;
         }
 
-        .settings-btn {
+        .floating-btn {
             position: fixed;
             bottom: 30px;
-            right: 30px;
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(255, 255, 255, 0.05);
             color: #444; 
             cursor: pointer;
             z-index: 100;
-            transition: all 0.4s ease;
+            transition: all 0.15s ease;
             width: 40px;
             height: 40px;
             border-radius: 50%;
@@ -56,10 +56,26 @@
             backdrop-filter: blur(4px);
         }
 
-        .settings-btn:hover {
+        .floating-btn:hover {
             color: var(--highlight);
             background: rgba(255, 255, 255, 0.1);
+        }
+
+        #settingsBtn {
+            right: 30px;
+        }
+        
+        #settingsBtn:hover {
             transform: rotate(90deg);
+        }
+
+        #clearNotesBtn {
+            right: 80px;
+        }
+
+        #clearNotesBtn:hover {
+            color: var(--danger-color);
+            border-color: rgba(209, 114, 114, 0.3);
         }
 
         .stats-text {
@@ -140,7 +156,7 @@
             top: 0; left: 0; width: 100%; height: 100%;
             background: rgba(0, 0, 0, 0.15); 
             backdrop-filter: blur(8px); 
-            -webkit-backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(3px);
             display: none;
             justify-content: center;
             align-items: center;
@@ -162,9 +178,9 @@
             border-radius: 16px;
             width: 100%;
             max-width: 380px;
-            backdrop-filter: blur(8px) saturate(160%);
-            -webkit-backdrop-filter: blur(8px) saturate(160%);
-            box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.08);
+            backdrop-filter: blur(20px) saturate(160%);
+            -webkit-backdrop-filter: blur(20px) saturate(160%);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.1);
             border: 1px solid rgba(255, 255, 255, 0.05);
             transform: translateY(20px);
             transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
@@ -184,6 +200,15 @@
             font-weight: 500;
             letter-spacing: 0.5px;
             text-align: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .modal p {
+            font-size: 0.9rem;
+            text-align: center;
+            margin: -10px 0 25px 0;
+            line-height: 1.5;
+            color: #aaa;
         }
 
         .input-group {
@@ -196,7 +221,7 @@
 
         label {
             font-size: 0.7rem;
-            color: #888;
+            color: #aaa;
             text-transform: uppercase;
             letter-spacing: 1px;
             margin-left: 4px;
@@ -219,7 +244,7 @@
 
         input[type="date"]:focus {
             border-color: var(--note-accent);
-            background: rgba(0,0,0,0.5);
+            background: rgba(0,0,0,0.4);
         }
 
         textarea {
@@ -250,10 +275,22 @@
             gap: 15px;
         }
 
+        .note-editor-footer {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .right-actions {
+            display: flex;
+            gap: 10px;
+        }
+
         button.action-btn {
-            background: transparent;
+            background: rgba(122, 106, 163, 0.1);
             border: 1px solid var(--btn-color);
-            color: var(--btn-color);
+            color: #d0c5e8;
             padding: 10px 30px;
             border-radius: 12px;
             font-weight: 500;
@@ -266,17 +303,31 @@
         button.action-btn:hover {
             background: var(--btn-color);
             color: #fff;
-            box-shadow: 0 0 15px rgba(122, 106, 163, 0.4);
+            box-shadow: 0 0 20px rgba(122, 106, 163, 0.5);
+        }
+
+        button.danger-btn {
+            background: rgba(209, 114, 114, 0.1);
+            border-color: var(--danger-color);
+            color: #e5a0a0;
+        }
+
+        button.danger-btn:hover {
+            background: var(--danger-color);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(209, 114, 114, 0.4);
         }
 
         button.close-btn {
-            border-color: #444;
-            color: #888;
+            background: transparent;
+            border-color: #555;
+            color: #999;
         }
         
         button.close-btn:hover {
-            background: #333;
-            color: #eee;
+            background: rgba(255,255,255,0.05);
+            border-color: #888;
+            color: #fff;
             box-shadow: none;
         }
 
@@ -304,7 +355,14 @@
 </head>
 <body>
 
-    <button class="settings-btn" id="settingsBtn" title="Settings">
+    <button class="floating-btn" id="clearNotesBtn" title="Clear All Notes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        </svg>
+    </button>
+
+    <button class="floating-btn" id="settingsBtn" title="Settings">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -337,9 +395,24 @@
         <div class="modal" style="max-width: 500px;">
             <h2 id="noteTitle">Week Note</h2>
             <textarea id="noteInput" placeholder="What did you accomplish this week?"></textarea>
+            
+            <div class="note-editor-footer">
+                <button class="action-btn danger-btn" id="deleteNoteBtn" title="Delete this note">Delete</button>
+                <div class="right-actions">
+                    <button class="action-btn close-btn" id="cancelNoteBtn">Cancel</button>
+                    <button class="action-btn" id="saveNoteBtn">Save Note</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="clearNotesModal">
+        <div class="modal">
+            <h2 style="color: var(--danger-color);">Clear All Notes?</h2>
+            <p>This will permanently delete all saved notes from your timeline. This action cannot be undone.</p>
             <div class="modal-buttons">
-                <button class="action-btn close-btn" id="cancelNoteBtn">Cancel</button>
-                <button class="action-btn" id="saveNoteBtn">Save Note</button>
+                <button class="action-btn close-btn" id="cancelClearBtn">Cancel</button>
+                <button class="action-btn danger-btn" id="confirmClearBtn">Delete Everything</button>
             </div>
         </div>
     </div>
@@ -347,17 +420,26 @@
     <script>
         const grid = document.getElementById('grid');
         const statsText = document.getElementById('statsText');
+        
         const settingsBtn = document.getElementById('settingsBtn');
+        const clearNotesBtn = document.getElementById('clearNotesBtn');
+        
         const settingsModal = document.getElementById('settingsModal');
+        const clearNotesModal = document.getElementById('clearNotesModal');
+        const noteModal = document.getElementById('noteModal');
+
         const saveSettingsBtn = document.getElementById('saveSettingsBtn');
         const startDateInput = document.getElementById('startDate');
         const endDateInput = document.getElementById('endDate');
 
-        const noteModal = document.getElementById('noteModal');
         const noteTitle = document.getElementById('noteTitle');
         const noteInput = document.getElementById('noteInput');
         const saveNoteBtn = document.getElementById('saveNoteBtn');
         const cancelNoteBtn = document.getElementById('cancelNoteBtn');
+        const deleteNoteBtn = document.getElementById('deleteNoteBtn');
+
+        const confirmClearBtn = document.getElementById('confirmClearBtn');
+        const cancelClearBtn = document.getElementById('cancelClearBtn');
 
         const KEY_START = 'lifecycle_start_date';
         const KEY_END = 'lifecycle_end_date';
@@ -373,6 +455,15 @@
             if (month.length < 2) month = '0' + month;
             if (day.length < 2) day = '0' + day;
             return [year, month, day].join('-');
+        };
+
+        const getSunday = (d) => {
+            const date = new Date(d);
+            const day = date.getDay();
+            const diff = date.getDate() - day;
+            date.setDate(diff);
+            date.setHours(0,0,0,0);
+            return date;
         };
 
         const getNotes = () => JSON.parse(localStorage.getItem(KEY_NOTES) || '{}');
@@ -397,11 +488,11 @@
             }
         };
 
-        const openNoteEditor = (dateKey, displayDate) => {
-            currentNoteKey = dateKey;
+        const openNoteEditor = (key, displayDate) => {
+            currentNoteKey = key;
             noteTitle.textContent = displayDate;
             const notes = getNotes();
-            noteInput.value = notes[dateKey] || '';
+            noteInput.value = notes[key] || '';
             toggleModal(noteModal, true);
             noteInput.focus();
         };
@@ -421,6 +512,31 @@
             toggleModal(noteModal, false);
             renderGrid();
         };
+
+        const deleteCurrentNote = () => {
+            if (!currentNoteKey) return;
+            const notes = getNotes();
+            if (notes[currentNoteKey]) {
+                delete notes[currentNoteKey];
+                saveNotes(notes);
+            }
+            toggleModal(noteModal, false);
+            renderGrid();
+        };
+
+        const clearAllNotes = () => {
+            localStorage.removeItem(KEY_NOTES);
+            toggleModal(clearNotesModal, false);
+            renderGrid();
+        };
+
+        // --- Logic to handle Esc Key ---
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const activeModals = document.querySelectorAll('.modal-overlay.active');
+                activeModals.forEach(modal => toggleModal(modal, false));
+            }
+        });
 
         function renderGrid() {
             const startVal = startDateInput.value;
@@ -446,7 +562,6 @@
             let currentLoopDate = new Date(start);
             currentLoopDate.setHours(0,0,0,0);
 
-            const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
             let totalWeeks = 0;
             let passedWeeks = 0;
             const fragment = document.createDocumentFragment();
@@ -456,54 +571,69 @@
             while (currentLoopDate <= end) {
                 totalWeeks++;
                 
-                let nextWeekDate = new Date(currentLoopDate.getTime() + ONE_WEEK_MS);
-                let weekEndDate = (nextWeekDate > end) ? end : new Date(nextWeekDate.getTime() - 1);
+                const sunday = getSunday(currentLoopDate);
+                const noteKey = formatDate(sunday);
+
+                const dayOfWeek = currentLoopDate.getDay(); 
+                const daysToSaturday = 6 - dayOfWeek;
+                
+                let nextDate = new Date(currentLoopDate);
+                nextDate.setDate(currentLoopDate.getDate() + daysToSaturday);
+                nextDate.setHours(23, 59, 59, 999);
+                
+                let boxEndDate = (nextDate > end) ? end : nextDate;
 
                 const box = document.createElement('div');
                 box.className = 'week-box';
                 
-                const dateKey = formatDate(currentLoopDate);
-                
-                const readableRange = `${currentLoopDate.toLocaleDateString(undefined, dateOpts)} - ${weekEndDate.toLocaleDateString(undefined, dateOpts)}`;
+                const readableRange = `${currentLoopDate.toLocaleDateString(undefined, dateOpts)} - ${boxEndDate.toLocaleDateString(undefined, dateOpts)}`;
                 
                 let tooltipText = readableRange;
+                let foundNote = notes[noteKey];
 
-                if (weekEndDate < now) {
+                const clickHandler = () => openNoteEditor(noteKey, readableRange);
+
+                if (boxEndDate < now) {
                     box.classList.add('filled');
                     passedWeeks++;
                     
-                    if (notes[dateKey]) {
+                    if (foundNote) {
                         box.classList.add('has-note');
-                        const snippet = notes[dateKey].length > 30 ? notes[dateKey].substring(0, 30) + '...' : notes[dateKey];
+                        const snippet = foundNote.length > 30 ? foundNote.substring(0, 30) + '...' : foundNote;
                         tooltipText += `\n\n${snippet}`;
                     }
 
-                    box.addEventListener('click', () => openNoteEditor(dateKey, readableRange));
+                    box.addEventListener('click', clickHandler);
                 } 
                 else if (currentLoopDate > now) {
                 } 
                 else {
                     box.classList.add('current');
-                    const totalDuration = weekEndDate - currentLoopDate;
+                    const totalDuration = boxEndDate - currentLoopDate;
                     const elapsed = now - currentLoopDate;
                     let percent = Math.max(0, Math.min(100, (elapsed / totalDuration) * 100));
                     box.style.background = `linear-gradient(90deg, var(--filled-color) ${percent}%, transparent ${percent}%)`;
                     tooltipText += "\n(Current Week)";
                     
-                    if (notes[dateKey]) {
+                    if (foundNote) {
                         box.style.boxShadow = "0 0 8px rgba(164, 146, 209, 0.6)";
                         box.style.borderColor = "var(--note-accent)";
                         
-                        const snippet = notes[dateKey].length > 30 ? notes[dateKey].substring(0, 30) + '...' : notes[dateKey];
+                        const snippet = foundNote.length > 30 ? foundNote.substring(0, 30) + '...' : foundNote;
                         tooltipText += `\n\n${snippet}`;
                     }
                     
-                    box.addEventListener('click', () => openNoteEditor(dateKey, readableRange));
+                    box.addEventListener('click', clickHandler);
                 }
 
                 box.setAttribute('data-tooltip', tooltipText);
                 fragment.appendChild(box);
-                currentLoopDate = nextWeekDate;
+                
+                let nextLoopStart = new Date(nextDate);
+                nextLoopStart.setDate(nextDate.getDate() + 1);
+                nextLoopStart.setHours(0,0,0,0);
+                
+                currentLoopDate = nextLoopStart;
             }
 
             grid.appendChild(fragment);
@@ -516,6 +646,10 @@
             loadSettings();
             toggleModal(settingsModal, true);
         });
+
+        clearNotesBtn.addEventListener('click', () => {
+            toggleModal(clearNotesModal, true);
+        });
         
         saveSettingsBtn.addEventListener('click', () => {
             localStorage.setItem(KEY_START, startDateInput.value);
@@ -525,11 +659,16 @@
         });
 
         saveNoteBtn.addEventListener('click', saveCurrentNote);
+        deleteNoteBtn.addEventListener('click', deleteCurrentNote);
         cancelNoteBtn.addEventListener('click', () => toggleModal(noteModal, false));
+        
+        confirmClearBtn.addEventListener('click', clearAllNotes);
+        cancelClearBtn.addEventListener('click', () => toggleModal(clearNotesModal, false));
 
         window.addEventListener('click', (e) => {
             if (e.target === settingsModal) toggleModal(settingsModal, false);
             if (e.target === noteModal) toggleModal(noteModal, false);
+            if (e.target === clearNotesModal) toggleModal(clearNotesModal, false);
         });
 
         loadSettings();
