@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+
+        :root {
+            --box-size: 18px;
+            --box-gap: 6px;
+            --bg-color: #111213;
+            --modal-bg: rgba(20, 20, 20, 0.15);
+            --filled-color: #746896;
+            --note-accent: #a492d1;
+            --btn-color: #7a6aa3;
+            --border-color: #2b2b2b;
+            --text-color: #787c82;
+            --highlight: #e0e0e0;
+            --input-bg: rgba(0, 0, 0, 0.3);
+            --input-border: #333;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow-y: auto;
+        }
+
+        .settings-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: #444; 
+            cursor: pointer;
+            z-index: 100;
+            transition: all 0.4s ease;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .settings-btn:hover {
+            color: var(--highlight);
+            background: rgba(255, 255, 255, 0.1);
+            transform: rotate(90deg);
+        }
+
+        .stats-text {
+            margin-bottom: 30px;
+            font-size: 0.9rem;
+            color: #666;
+            text-align: center;
+            transition: color 0.5s ease;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: 0.5px;
+            cursor: default;
+        }
+        
+        .container:hover .stats-text {
+            color: var(--text-color);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 60px;
+        }
+
+        .grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--box-gap);
+            justify-content: center;
+            align-content: flex-start;
+        }
+
+        .week-box {
+            width: var(--box-size);
+            height: var(--box-size);
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            background-color: transparent;
+            box-sizing: border-box;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .week-box.filled {
+            background-color: var(--filled-color);
+            border-color: var(--filled-color);
+            cursor: pointer;
+        }
+
+        .week-box.filled:hover {
+            transform: scale(1.15);
+            background-color: var(--note-accent);
+            z-index: 10;
+        }
+
+        .week-box.has-note {
+            background-color: var(--note-accent);
+            border-color: var(--note-accent);
+            box-shadow: 0 0 8px rgba(164, 146, 209, 0.3);
+        }
+
+        .week-box.current {
+            border-color: #444;
+            cursor: pointer;
+        }
+
+        .week-box.current:hover {
+            transform: scale(1.15);
+            z-index: 10;
+            border-color: var(--note-accent);
+            box-shadow: 0 0 10px rgba(164, 146, 209, 0.4);
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.15); 
+            backdrop-filter: blur(8px); 
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            padding: 20px;
+            box-sizing: border-box;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal {
+            background: var(--modal-bg);
+            padding: 40px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 380px;
+            backdrop-filter: blur(8px) saturate(160%);
+            -webkit-backdrop-filter: blur(8px) saturate(160%);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.08);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transform: translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal h2 {
+            margin: 0 0 25px 0;
+            color: var(--highlight);
+            font-size: 1rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-align: center;
+        }
+
+        .input-group {
+            width: 100%;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        label {
+            font-size: 0.7rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-left: 4px;
+            font-weight: 600;
+        }
+
+        input[type="date"] {
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--highlight);
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: all 0.2s;
+        }
+
+        input[type="date"]:focus {
+            border-color: var(--note-accent);
+            background: rgba(0,0,0,0.5);
+        }
+
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--input-border);
+            color: var(--highlight);
+            padding: 15px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            resize: vertical;
+            min-height: 150px;
+            outline: none;
+            margin-bottom: 20px;
+        }
+
+        textarea:focus {
+            border-color: var(--note-accent);
+        }
+
+        .modal-buttons {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        button.action-btn {
+            background: transparent;
+            border: 1px solid var(--btn-color);
+            color: var(--btn-color);
+            padding: 10px 30px;
+            border-radius: 12px;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        button.action-btn:hover {
+            background: var(--btn-color);
+            color: #fff;
+            box-shadow: 0 0 15px rgba(122, 106, 163, 0.4);
+        }
+
+        button.close-btn {
+            border-color: #444;
+            color: #888;
+        }
+        
+        button.close-btn:hover {
+            background: #333;
+            color: #eee;
+            box-shadow: none;
+        }
+
+        .week-box:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 140%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(20, 20, 20, 0.95);
+            border: 1px solid #333;
+            color: #ccc;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-family: 'Inter', sans-serif;
+            font-size: 11px;
+            white-space: pre-line;
+            pointer-events: none;
+            z-index: 50;
+            min-width: 120px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <button class="settings-btn" id="settingsBtn" title="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+
+    <div class="container">
+        <div class="stats-text" id="statsText"></div>
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal">
+            <h2>Timeline</h2>
+            <div class="input-group">
+                <label for="startDate">Start Date</label>
+                <input type="date" id="startDate">
+            </div>
+            <div class="input-group">
+                <label for="endDate">End Date</label>
+                <input type="date" id="endDate">
+            </div>
+            <div class="modal-buttons">
+                <button class="action-btn" id="saveSettingsBtn">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="noteModal">
+        <div class="modal" style="max-width: 500px;">
+            <h2 id="noteTitle">Week Note</h2>
+            <textarea id="noteInput" placeholder="What did you accomplish this week?"></textarea>
+            <div class="modal-buttons">
+                <button class="action-btn close-btn" id="cancelNoteBtn">Cancel</button>
+                <button class="action-btn" id="saveNoteBtn">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const grid = document.getElementById('grid');
+        const statsText = document.getElementById('statsText');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const settingsModal = document.getElementById('settingsModal');
+        const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+        const startDateInput = document.getElementById('startDate');
+        const endDateInput = document.getElementById('endDate');
+
+        const noteModal = document.getElementById('noteModal');
+        const noteTitle = document.getElementById('noteTitle');
+        const noteInput = document.getElementById('noteInput');
+        const saveNoteBtn = document.getElementById('saveNoteBtn');
+        const cancelNoteBtn = document.getElementById('cancelNoteBtn');
+
+        const KEY_START = 'lifecycle_start_date';
+        const KEY_END = 'lifecycle_end_date';
+        const KEY_NOTES = 'lifecycle_notes';
+
+        let currentNoteKey = null;
+
+        const formatDate = (date) => {
+            const d = new Date(date);
+            let month = '' + (d.getMonth() + 1);
+            let day = '' + d.getDate();
+            const year = d.getFullYear();
+            if (month.length < 2) month = '0' + month;
+            if (day.length < 2) day = '0' + day;
+            return [year, month, day].join('-');
+        };
+
+        const getNotes = () => JSON.parse(localStorage.getItem(KEY_NOTES) || '{}');
+        const saveNotes = (notes) => localStorage.setItem(KEY_NOTES, JSON.stringify(notes));
+
+        const today = new Date();
+        const defaultStart = new Date(today.getFullYear(), 0, 1);
+        const defaultEnd = new Date(today.getFullYear(), 11, 31);
+
+        const loadSettings = () => {
+            const storedStart = localStorage.getItem(KEY_START);
+            const storedEnd = localStorage.getItem(KEY_END);
+            startDateInput.value = storedStart || formatDate(defaultStart);
+            endDateInput.value = storedEnd || formatDate(defaultEnd);
+        };
+
+        const toggleModal = (modal, show) => {
+            if (show) {
+                modal.classList.add('active');
+            } else {
+                modal.classList.remove('active');
+            }
+        };
+
+        const openNoteEditor = (dateKey, displayDate) => {
+            currentNoteKey = dateKey;
+            noteTitle.textContent = displayDate;
+            const notes = getNotes();
+            noteInput.value = notes[dateKey] || '';
+            toggleModal(noteModal, true);
+            noteInput.focus();
+        };
+
+        const saveCurrentNote = () => {
+            if (!currentNoteKey) return;
+            const text = noteInput.value.trim();
+            const notes = getNotes();
+            
+            if (text) {
+                notes[currentNoteKey] = text;
+            } else {
+                delete notes[currentNoteKey];
+            }
+            
+            saveNotes(notes);
+            toggleModal(noteModal, false);
+            renderGrid();
+        };
+
+        function renderGrid() {
+            const startVal = startDateInput.value;
+            const endVal = endDateInput.value;
+
+            if (!startVal || !endVal) return;
+
+            const start = new Date(startVal);
+            const end = new Date(endVal);
+            end.setHours(23, 59, 59, 999);
+            const now = new Date();
+
+            if (start > end) {
+                grid.innerHTML = '<div style="color: #666;">Invalid date range</div>';
+                statsText.textContent = '';
+                return;
+            }
+
+            grid.innerHTML = '';
+            
+            const notes = getNotes();
+
+            let currentLoopDate = new Date(start);
+            currentLoopDate.setHours(0,0,0,0);
+
+            const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+            let totalWeeks = 0;
+            let passedWeeks = 0;
+            const fragment = document.createDocumentFragment();
+
+            const dateOpts = { year: '2-digit', month: 'numeric', day: 'numeric' };
+
+            while (currentLoopDate <= end) {
+                totalWeeks++;
+                
+                let nextWeekDate = new Date(currentLoopDate.getTime() + ONE_WEEK_MS);
+                let weekEndDate = (nextWeekDate > end) ? end : new Date(nextWeekDate.getTime() - 1);
+
+                const box = document.createElement('div');
+                box.className = 'week-box';
+                
+                const dateKey = formatDate(currentLoopDate);
+                
+                const readableRange = `${currentLoopDate.toLocaleDateString(undefined, dateOpts)} - ${weekEndDate.toLocaleDateString(undefined, dateOpts)}`;
+                
+                let tooltipText = readableRange;
+
+                if (weekEndDate < now) {
+                    box.classList.add('filled');
+                    passedWeeks++;
+                    
+                    if (notes[dateKey]) {
+                        box.classList.add('has-note');
+                        const snippet = notes[dateKey].length > 30 ? notes[dateKey].substring(0, 30) + '...' : notes[dateKey];
+                        tooltipText += `\n\n${snippet}`;
+                    }
+
+                    box.addEventListener('click', () => openNoteEditor(dateKey, readableRange));
+                } 
+                else if (currentLoopDate > now) {
+                } 
+                else {
+                    box.classList.add('current');
+                    const totalDuration = weekEndDate - currentLoopDate;
+                    const elapsed = now - currentLoopDate;
+                    let percent = Math.max(0, Math.min(100, (elapsed / totalDuration) * 100));
+                    box.style.background = `linear-gradient(90deg, var(--filled-color) ${percent}%, transparent ${percent}%)`;
+                    tooltipText += "\n(Current Week)";
+                    
+                    if (notes[dateKey]) {
+                        box.style.boxShadow = "0 0 8px rgba(164, 146, 209, 0.6)";
+                        box.style.borderColor = "var(--note-accent)";
+                        
+                        const snippet = notes[dateKey].length > 30 ? notes[dateKey].substring(0, 30) + '...' : notes[dateKey];
+                        tooltipText += `\n\n${snippet}`;
+                    }
+                    
+                    box.addEventListener('click', () => openNoteEditor(dateKey, readableRange));
+                }
+
+                box.setAttribute('data-tooltip', tooltipText);
+                fragment.appendChild(box);
+                currentLoopDate = nextWeekDate;
+            }
+
+            grid.appendChild(fragment);
+
+            const percentComplete = ((passedWeeks / totalWeeks) * 100).toFixed(1);
+            statsText.innerHTML = `${passedWeeks} / ${totalWeeks} <span style="font-weight:600; color: var(--note-accent);">(${percentComplete}%)</span>`;
+        }
+
+        settingsBtn.addEventListener('click', () => {
+            loadSettings();
+            toggleModal(settingsModal, true);
+        });
+        
+        saveSettingsBtn.addEventListener('click', () => {
+            localStorage.setItem(KEY_START, startDateInput.value);
+            localStorage.setItem(KEY_END, endDateInput.value);
+            toggleModal(settingsModal, false);
+            renderGrid();
+        });
+
+        saveNoteBtn.addEventListener('click', saveCurrentNote);
+        cancelNoteBtn.addEventListener('click', () => toggleModal(noteModal, false));
+
+        window.addEventListener('click', (e) => {
+            if (e.target === settingsModal) toggleModal(settingsModal, false);
+            if (e.target === noteModal) toggleModal(noteModal, false);
+        });
+
+        loadSettings();
+        renderGrid();
+
+    </script>
+</body>
+</html>
